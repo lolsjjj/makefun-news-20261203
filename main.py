@@ -5,8 +5,8 @@ Draws a 1024x1024 newspaper front page with pure PIL vector drawing --
 no network, no external assets, fully deterministic (same bytes every run).
 
 Run:  python3 main.py
-Writes entry.png next to this script (and to /output/entry.png when that
-directory exists, as the make.fun runner expects).
+Writes entry.png to $MAKEFUN_OUTPUT_DIR (default /output), and also next
+to this script when that directory is writable.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -618,11 +618,17 @@ def build():
 
 def main():
     img = build()
+    # The grader mounts the repo read-only, so saving next to the script
+    # fails there (PermissionError, exit 1). Keep it as a best-effort
+    # local convenience only; the graded artifact is the /output copy.
     here = os.path.dirname(os.path.abspath(__file__))
-    img.save(os.path.join(here, "entry.png"), optimize=True)
-    outdir = "/output"
-    if os.path.isdir(outdir):
-        img.save(os.path.join(outdir, "entry.png"), optimize=True)
+    try:
+        img.save(os.path.join(here, "entry.png"), optimize=True)
+    except OSError:
+        pass
+    outdir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(outdir, exist_ok=True)
+    img.save(os.path.join(outdir, "entry.png"), optimize=True)
 
 
 if __name__ == "__main__":
